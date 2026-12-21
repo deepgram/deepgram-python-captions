@@ -184,7 +184,8 @@ class AssemblyAIConverter:
         """Map an AssemblyAI word object to the internal caption word format.
 
         AssemblyAI uses ``"text"`` for the word string; this normalises it to
-        ``"word"`` / ``"punctuated_word"`` as expected by the formatters.
+        ``"word"`` / ``"punctuated_word"`` as expected by the formatters. Offsets are converted
+        from milliseconds to seconds.
 
         Args:
             word: A single word object from the AssemblyAI response.
@@ -195,8 +196,8 @@ class AssemblyAIConverter:
         """
         return {
             "word": word["text"],
-            "start": word["start"],
-            "end": word["end"],
+            "start": word["start"] / 1000,
+            "end": word["end"] / 1000,
             "confidence": word["confidence"],
             "punctuated_word": word["text"],
             "speaker": word["speaker"],

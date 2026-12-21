@@ -143,3 +143,13 @@ def test_first_caption_number(input_data):
         first_caption_number = int(first_caption_lines[0])
 
         assert first_caption_number == 1, f"First caption number is not 1: {first_caption_number}"
+
+
+@pytest.mark.parametrize("use_utterances", [False, True])
+def test_assemblyai_millisecond_offsets(use_utterances: bool) -> None:
+    words = [{"text": "Hello", "start": 1234, "end": 2050, "confidence": 0.99, "speaker": "A"}]
+    response = {"utterances": [{"words": words}]} if use_utterances else {"words": words}
+    converter = AssemblyAIConverter(response)
+
+    assert "00:00:01.234 --> 00:00:02.050" in webvtt(converter)
+    assert "00:00:01,234 --> 00:00:02,050" in srt(converter)

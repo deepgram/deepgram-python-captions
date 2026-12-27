@@ -17,9 +17,9 @@ def srt(converter: Any, line_length: int | None = None) -> str:
     The *converter* must implement ``get_lines(line_length: int) ->
     list[list[dict]]``.
 
-    Speaker diarisation is handled automatically: when word dicts contain a
-    ``"speaker"`` key a ``[speaker N]`` label is prepended to each cue block
-    whenever the speaker changes.
+    Each cue uses the first word's ``"speaker"`` value. A ``[speaker N]``
+    label appears when the speaker changes or resumes after an unlabeled
+    cue. A missing value or ``None`` leaves that cue unlabeled.
 
     Args:
         converter:   A converter instance, e.g.
@@ -52,8 +52,6 @@ def srt(converter: Any, line_length: int | None = None) -> str:
         if not lines[0]:
             raise EmptyTranscriptException("No transcript data found")
 
-        speaker_labels = "speaker" in lines[0][0]
-
         output: list[str] = []
         current_speaker: int | None = None
 
@@ -67,11 +65,10 @@ def srt(converter: Any, line_length: int | None = None) -> str:
                 f"{seconds_to_timestamp(last_word['end'], '%H:%M:%S,%f')}"
             )
 
-            if speaker_labels:
-                speaker = first_word.get("speaker")
-                if speaker != current_speaker:
-                    current_speaker = speaker
-                    output.append(f"[speaker {speaker}]")
+            speaker = first_word.get("speaker")
+            if speaker is not None and speaker != current_speaker:
+                output.append(f"[speaker {speaker}]")
+            current_speaker = speaker
 
             line = " ".join(word.get("punctuated_word", word["word"]) for word in words)
             output.append(line)

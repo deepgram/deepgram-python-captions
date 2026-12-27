@@ -102,30 +102,15 @@ class DeepgramConverter:
         results = self.response["results"]
         content: list[list[dict[str, Any]]] = []
 
-        if results.get("utterances"):
-            for utterance in results["utterances"]:
-                if len(utterance["words"]) > line_length:
-                    content.extend(chunk_array(utterance["words"], line_length))
-                else:
-                    content.append(utterance["words"])
-        else:
-            words: list[dict[str, Any]] = results["channels"][0]["alternatives"][0]["words"]
-            diarize = "speaker" in words[0] if words else False
+        # A speaker can change inside an utterance. Keep both boundaries, as
+        # the formatters use the first word to label the entire cue.
+        segments = results.get("utterances") or [results["channels"][0]["alternatives"][0]]
+        for segment in segments:
             buffer: list[dict[str, Any]] = []
-            current_speaker = 0
-
-            for word in words:
-                if diarize and word.get("speaker", 0) != current_speaker:
+            for word in segment["words"]:
+                if buffer and (len(buffer) == line_length or word.get("speaker") != buffer[-1].get("speaker")):
                     content.append(buffer)
                     buffer = []
-
-                if len(buffer) == line_length:
-                    content.append(buffer)
-                    buffer = []
-
-                if diarize:
-                    current_speaker = word.get("speaker", 0)
-
                 buffer.append(word)
 
             content.append(buffer)

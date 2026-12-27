@@ -209,5 +209,56 @@ def test_srt_speaker_format(input_data):
                 assert re.match(speaker_pattern, lines[2]) is not None, f"Speaker format is incorrect: {lines[2]}"
 
 
+@pytest.mark.parametrize("line_length", [3, 8])
+def test_utterances_keep_word_speakers(line_length):
+    utterances = dg_speakers["results"]["utterances"]
+    lines = DeepgramConverter(dg_speakers).get_lines(line_length)
+
+    assert [word for line in lines for word in line] == [word for u in utterances for word in u["words"]]
+    assert all(0 < len(line) <= line_length for line in lines)
+    assert all(len({word["speaker"] for word in line}) == 1 for line in lines)
+    cue_starts = {line[0]["start"] for line in lines}
+    assert all(u["words"][0]["start"] in cue_starts for u in utterances)
+
+
+def test_captions_can_start_with_a_nonzero_speaker():
+    words = [
+        {"word": "Wait", "start": 1, "end": 2, "speaker": 1},
+        {"word": "Okay", "start": 2, "end": 3, "speaker": 0},
+    ]
+    alternative = {"transcript": "Wait Okay", "words": words}
+    converter = DeepgramConverter({"results": {"channels": [{"alternatives": [alternative]}]}})
+
+    assert converter.get_lines(8) == [words[:1], words[1:]]
+    assert "[speaker 1]\nWait" in srt(converter)
+    assert "<v Speaker 1>Wait" in webvtt(converter)
+
+
+def test_speaker_labels_resume_after_unlabeled_words():
+    words = [
+        {"word": "First", "start": 1, "end": 2},
+        {"word": "Second", "start": 2, "end": 3, "speaker": 0},
+        {"word": "Third", "start": 3, "end": 4},
+        {"word": "Fourth", "start": 4, "end": 5, "speaker": 0},
+    ]
+    alternative = {"transcript": "First Second Third Fourth", "words": words}
+    converter = DeepgramConverter({"results": {"channels": [{"alternatives": [alternative]}]}})
+
+    srt_cues = srt(converter).strip().split("\n\n")
+    assert [cue.splitlines()[2:] for cue in srt_cues] == [
+        ["First"],
+        ["[speaker 0]", "Second"],
+        ["Third"],
+        ["[speaker 0]", "Fourth"],
+    ]
+    vtt_cues = webvtt(converter).strip().split("\n\n")
+    assert [cue.splitlines()[-1] for cue in vtt_cues if " --> " in cue] == [
+        "First",
+        "<v Speaker 0>Second",
+        "Third",
+        "<v Speaker 0>Fourth",
+    ]
+
+
 if __name__ == "__main__":
     pytest.main()

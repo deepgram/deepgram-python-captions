@@ -172,9 +172,10 @@ containing at minimum:
 | `end`             | `float` | End time in seconds                                 |
 | `speaker`         | `int`   | (Optional) Speaker index for diarisation            |
 
-If `punctuated_word` is absent, `word` is used instead. If `speaker` is
-present on any word in the first cue group, speaker labels are automatically
-emitted by the formatters.
+If `punctuated_word` is absent, `word` is used instead. Keep each speaker
+in a separate cue. Both formatters read `speaker` from the first word of
+each cue and omit the label if the value is missing or `None`. SRT repeats
+the label after an unlabeled cue, even if the same speaker resumes.
 
 ### Optional
 

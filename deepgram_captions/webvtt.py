@@ -20,8 +20,8 @@ def webvtt(converter: Any, line_length: int | None = None) -> str:
     by :class:`~deepgram_captions.converters.DeepgramConverter` to embed
     request metadata).
 
-    Speaker diarisation is handled automatically: when word dicts contain a
-    ``"speaker"`` key the output uses WebVTT voice tags (``<v Speaker N>``).
+    Each cue uses the first word's ``"speaker"`` value for its voice tag
+    (``<v Speaker N>``). A missing value or ``None`` leaves that cue untagged.
 
     Args:
         converter:   A converter instance, e.g.
@@ -60,8 +60,6 @@ def webvtt(converter: Any, line_length: int | None = None) -> str:
         if not lines[0]:
             raise EmptyTranscriptException("No transcript data found")
 
-        speaker_labels = "speaker" in lines[0][0]
-
         for words in lines:
             first_word = words[0]
             last_word = words[-1]
@@ -69,7 +67,8 @@ def webvtt(converter: Any, line_length: int | None = None) -> str:
             output.append(f"{seconds_to_timestamp(first_word['start'])} --> {seconds_to_timestamp(last_word['end'])}")
 
             line = " ".join(word.get("punctuated_word", word["word"]) for word in words)
-            speaker_label = f"<v Speaker {first_word['speaker']}>" if speaker_labels else ""
+            speaker = first_word.get("speaker")
+            speaker_label = f"<v Speaker {speaker}>" if speaker is not None else ""
 
             output.append(f"{speaker_label}{line}")
             output.append("")

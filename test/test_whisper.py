@@ -1,5 +1,6 @@
 import json
 import re
+from copy import deepcopy
 
 import pytest
 
@@ -133,6 +134,23 @@ def test_first_caption_number(input_data):
         first_caption_number = int(first_caption_lines[0])
 
         assert first_caption_number == 1, f"First caption number is not 1: {first_caption_number}"
+
+
+@pytest.mark.parametrize("formatter", [webvtt, srt])
+@pytest.mark.parametrize("line_length", [1, 8])
+def test_export_preserves_whisper_input(formatter, line_length):
+    """Both chunked and unchunked exports must leave the caller's word data intact."""
+    words = [
+        {"text": "Hello", "start": 0.0, "end": 0.5, "confidence": 0.97},
+        {"text": "world", "start": 0.5, "end": 1.0, "confidence": 0.98},
+    ]
+    response = {"segments": [{"words": words}]}
+    original = deepcopy(response)
+
+    captions = formatter(WhisperTimestampedConverter(response), line_length=line_length)
+
+    assert "Hello" in captions and "world" in captions
+    assert response == original
 
 
 if __name__ == "__main__":

@@ -268,9 +268,11 @@ class WhisperTimestampedConverter:
         content: list[list[dict[str, Any]]] = []
         if results.get("segments"):
             for segment in results["segments"]:
-                if len(segment["words"]) > line_length:
-                    content.extend(chunk_array(segment["words"], line_length))
+                # Normalization renames "text" in place. Keep the original transcript intact.
+                words = [word.copy() for word in segment["words"]]
+                if len(words) > line_length:
+                    content.extend(chunk_array(words, line_length))
                 else:
-                    content.append(segment["words"])
+                    content.append(words)
 
         return replace_text_with_word(content)
